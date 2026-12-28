@@ -37,47 +37,82 @@ public class MatchRatingGenerator {
         this.random = random;
     }
 
+    public double generateRating(MatchStats stats, Player player, boolean isHome) {
+        return switch (player.getPosition()) {
+            case GOALKEEPER -> isHome
+                    ? generateHomeGoalkeeperRating(stats, player)
+                    : generateAwayGoalkeeperRating(stats, player);
+            case DEFENDER -> isHome
+                    ? generateHomeDefenderRating(stats, player)
+                    : generateAwayDefenderRating(stats, player);
+            case MIDFIELDER -> isHome
+                    ? generateHomeMidfielderRating(stats, player)
+                    : generateAwayMidfielderRating(stats, player);
+            case FORWARD -> isHome
+                    ? generateHomeAttackerRating(stats, player)
+                    : generateAwayAttackerRating(stats, player);
+        };
+    }
+
     public double generateHomeGoalkeeperRating(MatchStats stats, Player player) {
         double savesBonus = SAVE_BONUS * stats.getHomeGoalkeeperSaves();
-        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), GK_GOAL_CONCEDED_BONUS, GK_TEAM_GOAL_BONUS, stats.getEvents(), player) + savesBonus;
+        return calculateRating(
+                stats.getAwayGoals(),
+                stats.getHomeGoals(),
+                GK_GOAL_CONCEDED_BONUS,
+                GK_TEAM_GOAL_BONUS,
+                savesBonus,
+                stats.getEvents(),
+                player
+        );
     }
 
     public double generateAwayGoalkeeperRating(MatchStats stats, Player player) {
         double savesBonus = SAVE_BONUS * stats.getAwayGoalkeeperSaves();
-        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), GK_GOAL_CONCEDED_BONUS, GK_TEAM_GOAL_BONUS, stats.getEvents(), player) + savesBonus;
+        return calculateRating(
+                stats.getHomeGoals(),
+                stats.getAwayGoals(),
+                GK_GOAL_CONCEDED_BONUS,
+                GK_TEAM_GOAL_BONUS,
+                savesBonus,
+                stats.getEvents(),
+                player
+        );
     }
 
     public double generateHomeDefenderRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), DEF_GOAL_CONCEDED_BONUS, DEF_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), DEF_GOAL_CONCEDED_BONUS, DEF_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     public double generateAwayDefenderRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), DEF_GOAL_CONCEDED_BONUS, DEF_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), DEF_GOAL_CONCEDED_BONUS, DEF_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     public double generateHomeMidfielderRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), MID_GOAL_CONCEDED_BONUS, MID_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), MID_GOAL_CONCEDED_BONUS, MID_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     public double generateAwayMidfielderRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), MID_GOAL_CONCEDED_BONUS, MID_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), MID_GOAL_CONCEDED_BONUS, MID_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     public double generateHomeAttackerRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), ATT_GOAL_CONCEDED_BONUS, ATT_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getAwayGoals(), stats.getHomeGoals(), ATT_GOAL_CONCEDED_BONUS, ATT_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     public double generateAwayAttackerRating(MatchStats stats, Player player) {
-        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), ATT_GOAL_CONCEDED_BONUS, ATT_TEAM_GOAL_BONUS, stats.getEvents(), player);
+        return calculateRating(stats.getHomeGoals(), stats.getAwayGoals(), ATT_GOAL_CONCEDED_BONUS, ATT_TEAM_GOAL_BONUS, 0.0, stats.getEvents(), player);
     }
 
     private double calculateRating(int goalsConceded, int goalsScored,
                                    double goalConcededWeight, double teamGoalWeight,
+                                   double extraBonus,
                                    List<MatchEvent> events, Player player) {
 
         double rawRating = DEFAULT_RATING
                 + (goalConcededWeight * goalsConceded)
                 + (teamGoalWeight * goalsScored)
+                + extraBonus
                 + calculateIndividualBonus(events, player)
                 + random.getRandomDouble(-1.0, 1.0);
 
