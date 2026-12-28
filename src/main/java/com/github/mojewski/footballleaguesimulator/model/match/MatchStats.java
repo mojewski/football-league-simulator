@@ -1,7 +1,8 @@
 package com.github.mojewski.footballleaguesimulator.model.match;
 
-import java.util.ArrayList;
-import java.util.List;
+import com.github.mojewski.footballleaguesimulator.model.player.Player;
+
+import java.util.*;
 
 public class MatchStats {
     private final int homeGoals;
@@ -42,6 +43,8 @@ public class MatchStats {
     private int firstHalfStoppage;
     private int secondHalfStoppage;
 
+    private final Map<Player, Double> playerRatings = new HashMap<>();
+
     public MatchStats(MatchOutcome outcome, List<MatchEvent> events) {
         this.homeGoals = outcome.getHomeGoals();
         this.awayGoals = outcome.getAwayGoals();
@@ -50,6 +53,10 @@ public class MatchStats {
 
         this.homeXG = outcome.getHomeXG();
         this.awayXG = outcome.getAwayXG();
+    }
+
+    public void addPlayerRating(Player player, double rating) {
+        playerRatings.put(player, rating);
     }
 
     public void setHomePossession(int homePossession) {
@@ -129,6 +136,19 @@ public class MatchStats {
     public void setFirstHalfStoppage(int firstHalfStoppage) { this.firstHalfStoppage = firstHalfStoppage; }
 
     public void setSecondHalfStoppage(int secondHalfStoppage) { this.secondHalfStoppage = secondHalfStoppage; }
+
+    public Map<Player, Double> getPlayerRatings() {
+        return Collections.unmodifiableMap(playerRatings);
+    }
+
+    public double getTeamAverageRating(List<Player> teamPlayers) {
+        return teamPlayers.stream()
+                .map(playerRatings::get)
+                .filter(Objects::nonNull)
+                .mapToDouble(Double::doubleValue)
+                .average()
+                .orElse(6.0);
+    }
 
     public int getFirstHalfStoppage() { return firstHalfStoppage; }
 
