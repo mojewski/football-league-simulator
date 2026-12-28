@@ -100,5 +100,8 @@ public class League {
     public LeagueSchedule getSchedule() { return schedule; }
     public LeagueLeaderboards getLeaderboards() { return leaderboards; }
     public LeagueRules getRules() { return rules; }
-    public LeagueTable getTable() { return table; }
+    public LeagueTable getTable() {
+        table.updateTable();
+        return table;
+    }
 }

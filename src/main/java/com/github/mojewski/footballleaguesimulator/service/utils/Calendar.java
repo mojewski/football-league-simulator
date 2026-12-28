@@ -22,8 +22,8 @@ public class Calendar {
         this.currentDate = LocalDate.of(currentDate.getYear() + 1, Month.JULY, 1);
     }
 
-    public void skipToDate(int year, Month month, int day) {
-        this.currentDate = LocalDate.of(year, month, day);
+    public void skipToDate(LocalDate date) {
+        this.currentDate = date;
     }
 
     public LocalDate getFirstMatchdayDate() {

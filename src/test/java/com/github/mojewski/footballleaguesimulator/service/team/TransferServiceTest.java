@@ -1,7 +1,7 @@
 package com.github.mojewski.footballleaguesimulator.service.team;
 
 import com.github.mojewski.footballleaguesimulator.service.utils.Calendar;
-import com.github.mojewski.footballleaguesimulator.TODO.Simulation;
+import com.github.mojewski.footballleaguesimulator.model.simulation.Simulation;
 import com.github.mojewski.footballleaguesimulator.model.player.*;
 import com.github.mojewski.footballleaguesimulator.model.team.Team;
 import com.github.mojewski.footballleaguesimulator.service.player.SalaryCalculator;
