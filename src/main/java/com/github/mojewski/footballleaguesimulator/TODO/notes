@@ -1,7 +1,6 @@
 plany:
-- klasa league engine - wywolujaca mecze kolejki itd
-- symulator kalendarza
 - napisac obsluge statystyk player i team
 - zarzadzanie stamina (chyba ze jest nie pamietam)
 - simulation engine - wszystko w calosc juz chyba
--randomevents typu bogaty inwestor itd, dodac tez trzeba reputacje dynamiczna - za awans druzynie rosnie itd
+- randomevents typu bogaty inwestor itd, dodac tez trzeba reputacje dynamiczna - za awans druzynie rosnie itd
+- all time stats z mistrzostwami spadkami itd

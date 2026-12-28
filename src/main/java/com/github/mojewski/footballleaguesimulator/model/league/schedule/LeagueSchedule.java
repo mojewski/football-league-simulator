@@ -17,11 +17,11 @@ public class LeagueSchedule {
         return matchdays;
     }
 
-    public Optional<Matchday> getCurrentMatchday() {
+    public Matchday getCurrentMatchday() {
         if (isSeasonFinished()) {
-            return Optional.empty();
+            return null;
         }
-        return Optional.of(matchdays.get(currentMatchdayIndex));
+        return matchdays.get(currentMatchdayIndex);
     }
 
     public void advanceToNextMatchday() {
