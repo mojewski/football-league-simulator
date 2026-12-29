@@ -1,8 +1,6 @@
 package com.github.mojewski.footballleaguesimulator.model.simulation;
 
-import com.github.mojewski.footballleaguesimulator.model.league.tables.LeagueLeaderboards;
 import com.github.mojewski.footballleaguesimulator.model.league.tables.LeagueTable;
-import com.github.mojewski.footballleaguesimulator.model.player.Player;
 import com.github.mojewski.footballleaguesimulator.model.team.Team;
 
 import java.util.ArrayList;

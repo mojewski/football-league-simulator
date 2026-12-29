@@ -15,8 +15,6 @@ import java.util.List;
 
 public class Team {
 
-    private static final int STARTING_ELEVEN_SIZE = 11;
-
     private Long id;
     private String name;
     private double budget;
@@ -126,6 +124,17 @@ public class Team {
                 .mapToInt(Player::getEffectiveOverall)
                 .average()
                 .orElse(0.0);
+    }
+
+    public boolean hasValidActiveLineup() {
+        if (activeLineup == null || formation == null) {
+            return false;
+        }
+        if (activeLineup.getFormation() != formation) {
+            return false;
+        }
+        return players.containsAll(activeLineup.getStartingEleven())
+                && players.containsAll(activeLineup.getBench());
     }
 
     public void setActiveLineup(MatchLineup lineup) { this.activeLineup = lineup; }
