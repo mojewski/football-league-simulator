@@ -1,19 +1,21 @@
 package com.github.mojewski.footballleaguesimulator.service.team;
 
-import com.github.mojewski.footballleaguesimulator.service.utils.Calendar;
-import com.github.mojewski.footballleaguesimulator.model.simulation.Simulation;
+import com.github.mojewski.footballleaguesimulator.model.league.League;
 import com.github.mojewski.footballleaguesimulator.model.player.*;
 import com.github.mojewski.footballleaguesimulator.model.team.Team;
 import com.github.mojewski.footballleaguesimulator.service.player.SalaryCalculator;
+import com.github.mojewski.footballleaguesimulator.service.utils.Calendar;
 import com.github.mojewski.footballleaguesimulator.service.utils.RandomNumberGenerator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
+import java.time.Month;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -26,24 +28,25 @@ public class TransferServiceTest {
     @Mock
     private SalaryCalculator salaryCalculator;
     @Mock
-    private Simulation simulation;
-    @Mock
     private FreeAgents freeAgents;
 
-    @InjectMocks
     private TransferService transferService;
 
     private Team buyingTeam;
     private Team sellingTeam;
     private Player player;
     private Calendar calendar;
+    private List<League> leagues;
 
     @BeforeEach
     void setUp() {
+        transferService = new TransferService(random, salaryCalculator, freeAgents);
+
         buyingTeam = mock(Team.class);
         sellingTeam = mock(Team.class);
         player = mock(Player.class);
         calendar = new Calendar();
+        leagues = List.of();
 
         lenient().when(buyingTeam.getReputation()).thenReturn(70);
         lenient().when(buyingTeam.getBudget()).thenReturn(100_000.0);
@@ -52,13 +55,13 @@ public class TransferServiceTest {
 
     @Test
     void shouldNotTransferWhenWindowInactiveOrSquadFull() {
-        calendar.setTransferWindowActive(false);
+        calendar.skipToDate(LocalDate.of(2026, Month.MAY, 15));
         when(buyingTeam.getPlayerList()).thenReturn(List.of());
 
         boolean canTransferClosedWindow = transferService.isClubAbleToTransfer(calendar, buyingTeam);
         assertThat(canTransferClosedWindow).isFalse();
 
-        calendar.setTransferWindowActive(true);
+        calendar.skipToDate(LocalDate.of(2026, Month.JULY, 15));
         List<Player> fullSquad = java.util.stream.Stream.generate(() -> mock(Player.class))
                 .limit(25)
                 .toList();
@@ -70,24 +73,27 @@ public class TransferServiceTest {
 
     @Test
     void shouldUpdateBudgetsAndSignContractOnSuccessfulTransfer() {
-        calendar.setTransferWindowActive(true);
+        calendar.skipToDate(LocalDate.of(2026, Month.JULY, 15));
         when(buyingTeam.getPlayerList()).thenReturn(List.of());
 
-        lenient().when(random.getRandomInt(anyInt(), anyInt())).thenReturn(0);
+        when(random.getRandomInt(0, 1)).thenReturn(0);
+        when(random.getRandomInt(1, 4)).thenReturn(2);
 
         when(player.getTeam()).thenReturn(sellingTeam);
         when(salaryCalculator.calculateExpectedMonthlySalary(player)).thenReturn(1000.0);
 
         TransferService spyService = spy(transferService);
-        doReturn(java.util.Optional.of(player)).when(spyService).pickAffordablePlayer(buyingTeam, Position.FORWARD, 0);
+        doReturn(Optional.of(player))
+                .when(spyService)
+                .pickAffordablePlayer(leagues, buyingTeam, Position.FORWARD, 0);
 
-        boolean success = spyService.doTransfer(buyingTeam, calendar, Position.FORWARD);
+        boolean success = spyService.doTransfer(leagues, buyingTeam, calendar, Position.FORWARD);
 
         assertThat(success).isTrue();
         verify(buyingTeam).subtractBudget(48_000.0);
         verify(sellingTeam).addBudget(36_000.0);
         verify(sellingTeam).removePlayer(player);
-        verify(freeAgents).removeFreeAgent(player);
+        verify(freeAgents, never()).removeFreeAgent(player);
     }
 
     @Test
@@ -104,7 +110,7 @@ public class TransferServiceTest {
         when(freeAgents.getFreeAgents()).thenReturn(List.of(prospect));
         when(salaryCalculator.calculateExpectedMonthlySalary(prospect)).thenReturn(100.0);
 
-        List<Player> result = transferService.getAffordablePlayers(buyingTeam, Position.FORWARD, 1);
+        List<Player> result = transferService.getAffordablePlayers(leagues, buyingTeam, Position.FORWARD, 1);
 
         assertThat(result).contains(prospect);
     }
