@@ -16,6 +16,12 @@ public class PlayerStatsService {
 
     private static final int FULL_MATCH_MINUTES = 90;
 
+    private final StaminaService staminaService;
+
+    public PlayerStatsService(StaminaService staminaService) {
+        this.staminaService = staminaService;
+    }
+
     public void updateAfterMatch(Match match, MatchStats matchStats) {
         boolean homeCleanSheet = matchStats.getAwayGoals() == 0;
         boolean awayCleanSheet = matchStats.getHomeGoals() == 0;
@@ -53,7 +59,12 @@ public class PlayerStatsService {
                 player.getStats().recordMatchPerformance(rating)
         );
 
-        minutesMap.forEach((player, minutes) -> player.getStats().addMinutesPlayed(minutes));
+        minutesMap.forEach((player, minutes) -> {
+            player.getStats().addMinutesPlayed(minutes);
+            staminaService.applyMatchFatigue(player, minutes);
+        });
+
+
     }
 
     private void initializeStartingEleven(List<Player> startingEleven,
