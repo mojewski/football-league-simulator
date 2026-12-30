@@ -23,12 +23,15 @@ public class ScheduleGeneratorTest {
         for (int i = 0; i < 18; i++) {
             league.addTeam(new Team("FC Test " + i));
         }
-        generator = new ScheduleGenerator(new Calendar());
+
+        Calendar calendar = new Calendar();
+        generator = new ScheduleGenerator(calendar);
     }
 
     @Test
     void shouldGenerateScheduleWithCorrectAmountOfMatches() {
         List<Matchday> schedule = generator.generateFullSchedule(league);
+        assertFalse(schedule.isEmpty());
 
         int totalMatchdays = schedule.size();
         int totalMatchesInMatchday = schedule.getFirst().matches().size();
@@ -38,9 +41,8 @@ public class ScheduleGeneratorTest {
 
         int expectedNumOfMatchdays = (league.getTeams().size() - 1) * 2;
         int expectedNumOfMatchesInMatchday = league.getTeams().size() / 2;
-        int expectedNumOfMatches = expectedNumOfMatchdays * (league.getTeams().size() / 2);
+        int expectedNumOfMatches = expectedNumOfMatchdays * expectedNumOfMatchesInMatchday;
 
-        assertFalse(schedule.isEmpty());
         assertEquals(expectedNumOfMatchdays, totalMatchdays);
         assertEquals(expectedNumOfMatchesInMatchday, totalMatchesInMatchday);
         assertEquals(expectedNumOfMatches, totalMatches);
@@ -52,9 +54,9 @@ public class ScheduleGeneratorTest {
         for (int i = 0; i < 17; i++) {
             oddLeague.addTeam(new Team("FC Test " + i));
         }
-        ScheduleGenerator oddGenerator = new ScheduleGenerator(new Calendar());
 
-        List<Matchday> schedule = oddGenerator.generateFullSchedule(oddLeague);
+        List<Matchday> schedule = generator.generateFullSchedule(oddLeague);
+        assertFalse(schedule.isEmpty());
 
         boolean hasPauseMatch = schedule.stream()
                 .flatMap(matchday -> matchday.matches().stream())
@@ -62,18 +64,21 @@ public class ScheduleGeneratorTest {
                         || match.getAwayTeam().getName().equals("pause"));
 
         assertFalse(hasPauseMatch);
-
         assertEquals(34, schedule.size());
 
-        int matchesPerMatchday = schedule.getFirst().matches().size();
-        assertEquals(8, matchesPerMatchday);
+        int totalMatches = schedule.stream()
+                .mapToInt(matchday -> matchday.matches().size())
+                .sum();
+        assertEquals(17 * 16, totalMatches);
+        assertTrue(schedule.getFirst().matches().size() <= 8);
     }
 
     @Test
     void shouldGenerateSecondRoundCorrectly() {
         List<Matchday> schedule = generator.generateFullSchedule(league);
-        int halfRounds = schedule.size() / 2;
+        assertFalse(schedule.isEmpty());
 
+        int halfRounds = schedule.size() / 2;
         for (int i = 0; i < halfRounds; i++) {
             List<Match> firstRoundMatches = schedule.get(i).matches();
             List<Match> secondRoundMatches = schedule.get(i + halfRounds).matches();

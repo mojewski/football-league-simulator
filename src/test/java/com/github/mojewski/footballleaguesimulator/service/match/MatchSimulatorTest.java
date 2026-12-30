@@ -14,8 +14,8 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
@@ -28,78 +28,95 @@ class MatchSimulatorTest {
     @Mock
     private MatchStatsGenerator statsGenerator;
     @Mock
+    private MatchRatingGenerator ratingGenerator;
+    @Mock
     private RandomNumberGenerator random;
 
     @InjectMocks
     private MatchSimulator matchSimulator;
 
-    private Team team;
-    private Player starter1;
-    private Player bench1;
+    private Team homeTeam;
+    private Team awayTeam;
+    private Player homeStarter1;
+    private Player homeBench1;
 
     @BeforeEach
     void setUp() {
-        team = mock(Team.class);
-        MatchLineup lineup = mock(MatchLineup.class);
+        homeTeam = mock(Team.class);
+        awayTeam = mock(Team.class);
 
-        starter1 = mock(Player.class);
-        bench1 = mock(Player.class);
+        MatchLineup homeLineup = mock(MatchLineup.class);
+        MatchLineup awayLineup = mock(MatchLineup.class);
 
-        lenient().when(team.getActiveLineup()).thenReturn(lineup);
-        lenient().when(lineup.getStartingEleven()).thenReturn(List.of(starter1));
-        lenient().when(lineup.getBench()).thenReturn(List.of(bench1));
+        List<Player> homeStarters = IntStream.range(0, 11)
+                .mapToObj(i -> mock(Player.class))
+                .toList();
+        List<Player> awayStarters = IntStream.range(0, 11)
+                .mapToObj(i -> mock(Player.class))
+                .toList();
+
+        homeStarter1 = homeStarters.getFirst();
+        homeBench1 = mock(Player.class);
+
+        lenient().when(homeTeam.getActiveLineup()).thenReturn(homeLineup);
+        lenient().when(homeLineup.getStartingEleven()).thenReturn(homeStarters);
+        lenient().when(homeLineup.getBench()).thenReturn(List.of(homeBench1));
+
+        lenient().when(awayTeam.getActiveLineup()).thenReturn(awayLineup);
+        lenient().when(awayLineup.getStartingEleven()).thenReturn(awayStarters);
+        lenient().when(awayLineup.getBench()).thenReturn(List.of());
     }
 
     @Test
     void shouldRemovePlayerFromActiveAfterRedCard() {
-        MatchEvent redCard = new MatchEvent(30, EventType.RED_CARD, team, starter1, null, true);
+        MatchEvent redCard = new MatchEvent(30, EventType.RED_CARD, homeTeam, homeStarter1, null, true);
         List<MatchEvent> events = List.of(redCard);
 
-        List<Player> activeBefore = matchSimulator.getActivePlayersForMinute(25, team, List.of(starter1), events);
-        List<Player> activeAfter = matchSimulator.getActivePlayersForMinute(35, team, List.of(starter1), events);
+        List<Player> activeBefore = matchSimulator.getActivePlayersForMinute(25, homeTeam, List.of(homeStarter1), events);
+        List<Player> activeAfter = matchSimulator.getActivePlayersForMinute(35, homeTeam, List.of(homeStarter1), events);
 
-        assertThat(activeBefore).contains(starter1);
-        assertThat(activeAfter).doesNotContain(starter1);
+        assertThat(activeBefore).contains(homeStarter1);
+        assertThat(activeAfter).doesNotContain(homeStarter1);
     }
 
     @Test
     void shouldReplacePlayersAfterSubstitution() {
-        MatchEvent sub = new MatchEvent(60, EventType.SUBSTITUTION, team, starter1, bench1, true);
+        MatchEvent sub = new MatchEvent(60, EventType.SUBSTITUTION, homeTeam, homeStarter1, homeBench1, true);
         List<MatchEvent> events = List.of(sub);
 
-        List<Player> activeAfter = matchSimulator.getActivePlayersForMinute(65, team, List.of(starter1), events);
+        List<Player> activeAfter = matchSimulator.getActivePlayersForMinute(65, homeTeam, List.of(homeStarter1), events);
 
-        assertThat(activeAfter).contains(bench1);
-        assertThat(activeAfter).doesNotContain(starter1);
+        assertThat(activeAfter).contains(homeBench1);
+        assertThat(activeAfter).doesNotContain(homeStarter1);
     }
 
     @Test
     void newPlayerShouldBeActiveAfterSubstitution() {
-        MatchEvent sub = new MatchEvent(60, EventType.SUBSTITUTION, team, starter1, bench1, true);
+        MatchEvent sub = new MatchEvent(60, EventType.SUBSTITUTION, homeTeam, homeStarter1, homeBench1, true);
 
-        List<Player> activePlayers = matchSimulator.getActivePlayersForMinute(70, team, List.of(starter1), List.of(sub));
+        List<Player> activePlayers = matchSimulator.getActivePlayersForMinute(70, homeTeam, List.of(homeStarter1), List.of(sub));
 
-        assertThat(activePlayers).contains(bench1);
+        assertThat(activePlayers).contains(homeBench1);
     }
 
     @Test
     void shouldGenerateSubstitutionWhenPlayerIsInjured() {
         StoppageTime stoppage = new StoppageTime(1, 3);
 
-        when(random.getRandomInt(0, 5)).thenReturn(0);
-        when(random.getRandomInt(1, 100)).thenReturn(1);
-        when(random.getRandomInt(3, 5)).thenReturn(0);
+        when(random.getRandomInt(0, 5)).thenReturn(0, 0);
+        when(random.getRandomInt(1, 100)).thenReturn(1, 100, 1, 100);
+        when(random.getRandomInt(3, 5)).thenReturn(0, 0);
 
-        MatchEvent injuryEvent = new MatchEvent(40, EventType.INJURY, team, starter1, null, true);
-        MatchEvent subEvent = new MatchEvent(40, EventType.SUBSTITUTION, team, starter1, bench1, true);
+        MatchEvent injuryEvent = new MatchEvent(40, EventType.INJURY, homeTeam, homeStarter1, null, true);
+        MatchEvent subEvent = new MatchEvent(40, EventType.SUBSTITUTION, homeTeam, homeStarter1, homeBench1, true);
 
         when(eventGenerator.generateEventMinute(stoppage)).thenReturn(40);
-        when(eventGenerator.generateInjuryEvent(eq(team), eq(40), eq(true), anyList()))
+        when(eventGenerator.generateInjuryEvent(eq(homeTeam), eq(40), eq(true), anyList()))
                 .thenReturn(injuryEvent);
-        when(eventGenerator.generateSubstitutionEvent(eq(team), eq(40), eq(true), anyList(), anyList()))
+        when(eventGenerator.generateSubstitutionEvent(eq(homeTeam), eq(40), eq(true), anyList(), anyList()))
                 .thenReturn(subEvent);
 
-        List<MatchEvent> events = matchSimulator.simulateMatchEvents(0, 0, team, team, stoppage);
+        List<MatchEvent> events = matchSimulator.simulateMatchEvents(0, 0, homeTeam, awayTeam, stoppage);
 
         assertThat(events).contains(injuryEvent, subEvent);
     }

@@ -11,15 +11,41 @@ import java.util.*;
 public class MatchSimulator {
     private final MatchEventGenerator eventGenerator;
     private final MatchStatsGenerator statsGenerator;
+    private final MatchRatingGenerator ratingGenerator;
     private final RandomNumberGenerator random;
 
-    public MatchSimulator(MatchEventGenerator eventGenerator, MatchStatsGenerator statsGenerator, RandomNumberGenerator random) {
+    public MatchSimulator(MatchEventGenerator eventGenerator,
+                          MatchStatsGenerator statsGenerator,
+                          MatchRatingGenerator ratingGenerator,
+                          RandomNumberGenerator random
+    ) {
         this.eventGenerator = eventGenerator;
         this.statsGenerator = statsGenerator;
+        this.ratingGenerator = ratingGenerator;
         this.random = random;
     }
 
     public MatchStats simulateMatch(Match match) {
+        match.lockLineups();
+
+        WalkoverResult preMatchWalkover = checkPreMatchWalkover(match);
+        if (preMatchWalkover != WalkoverResult.NONE) {
+            MatchOutcome outcome = new MatchOutcome(match);
+            applyWalkoverOutcome(outcome, preMatchWalkover);
+
+            EventType walkoverType = (preMatchWalkover == WalkoverResult.HOME_WIN)
+                    ? EventType.HOME_WALKOVER
+                    : EventType.AWAY_WALKOVER;
+            Team winningTeam = (preMatchWalkover == WalkoverResult.HOME_WIN)
+                    ? match.getHomeTeam()
+                    : match.getAwayTeam();
+
+            List<MatchEvent> events = List.of(
+                    new MatchEvent(0, walkoverType, winningTeam, null, null, preMatchWalkover == WalkoverResult.HOME_WIN)
+            );
+            return new MatchStats(outcome, events);
+        }
+
         MatchOutcome outcome = new MatchOutcome(match);
 
         StoppageTime stoppage = new StoppageTime(
@@ -42,8 +68,25 @@ public class MatchSimulator {
 
         MatchStats stats = new MatchStats(outcome, matchEvents);
         statsGenerator.generateMatchStats(stats, stoppage);
+        populatePlayerRatings(match, stats);
 
         return stats;
+    }
+
+    private WalkoverResult checkPreMatchWalkover(Match match) {
+        int homeCount = match.getHomeStartingEleven().size();
+        int awayCount = match.getAwayStartingEleven().size();
+
+        if (awayCount < 7 && homeCount >= 7) {
+            return WalkoverResult.HOME_WIN;
+        }
+        if (homeCount < 7 && awayCount >= 7) {
+            return WalkoverResult.AWAY_WIN;
+        }
+        if (homeCount < 7) {
+            throw new IllegalStateException("Both teams have fewer than 7 players available to start the match.");
+        }
+        return WalkoverResult.NONE;
     }
 
     public List<MatchEvent> simulateMatchEvents(int homeGoals, int awayGoals, Team homeTeam, Team awayTeam, StoppageTime stoppage) {
@@ -197,6 +240,33 @@ public class MatchSimulator {
 
         if (subEvent != null) {
             eventsSoFar.add(subEvent);
+        }
+    }
+
+    private void populatePlayerRatings(Match match, MatchStats stats) {
+        Set<Player> homePlayers = new LinkedHashSet<>(match.getHomeStartingEleven());
+        Set<Player> awayPlayers = new LinkedHashSet<>(match.getAwayStartingEleven());
+
+        for (MatchEvent event : stats.getEvents()) {
+            if (event.type() == EventType.SUBSTITUTION && event.secondaryPlayer() != null) {
+                if (event.isHomeTeam()) {
+                    homePlayers.add(event.secondaryPlayer());
+                } else {
+                    awayPlayers.add(event.secondaryPlayer());
+                }
+            }
+        }
+
+        for (Player player : homePlayers) {
+            if (player != null) {
+                stats.addPlayerRating(player, ratingGenerator.generateRating(stats, player, true));
+            }
+        }
+
+        for (Player player : awayPlayers) {
+            if (player != null) {
+                stats.addPlayerRating(player, ratingGenerator.generateRating(stats, player, false));
+            }
         }
     }
 
