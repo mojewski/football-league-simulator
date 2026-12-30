@@ -6,8 +6,8 @@ import com.github.mojewski.footballleaguesimulator.model.team.Team;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 public class CrisisStateTest {
 
@@ -20,14 +20,11 @@ public class CrisisStateTest {
     }
 
     @Test
-    public void shouldChangeStateToNeutralCorrectlyAfterDraw() {
+    public void shouldRemainInCrisisAfterDraw() {
         team.updateMorale(MatchResult.DRAW);
 
-        assertThat(team.getCurrentState()).isInstanceOf(NeutralState.class);
-
-        NeutralState currentState = (NeutralState) team.getCurrentState();
-        assertEquals(0, currentState.getLossesInRow());
-        assertEquals(0, currentState.getWinsInRow());
+        assertThat(team.getCurrentState()).isInstanceOf(CrisisState.class);
+        assertEquals(0.75, team.getCurrentState().getMoraleModifier());
     }
 
     @Test

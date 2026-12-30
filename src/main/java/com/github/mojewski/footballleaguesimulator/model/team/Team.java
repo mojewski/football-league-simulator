@@ -15,6 +15,9 @@ import java.util.List;
 
 public class Team {
 
+    public static final int MIN_REPUTATION = 1;
+    public static final int MAX_REPUTATION = 10;
+
     private Long id;
     private String name;
     private double budget;
